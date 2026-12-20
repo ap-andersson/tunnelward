@@ -45,6 +45,7 @@ type Server struct {
 	serverPublicKey wgtypes.Key
 	listenPort      int
 	secureCookies   bool
+	apiToken        string
 
 	sessions *auth.Sessions
 	limiter  *auth.LoginLimiter
@@ -60,8 +61,9 @@ type Config struct {
 	SyncError       func() error        // non-nil while the system doesn't match the database
 	PublicIPs       func() []netip.Addr // what public-ip rules match; optional
 	ServerPublicKey wgtypes.Key
-	ListenPort      int  // shown in Settings
-	SecureCookies   bool // set when served over HTTPS (e.g. behind a proxy)
+	ListenPort      int    // shown in Settings
+	SecureCookies   bool   // set when served over HTTPS (e.g. behind a proxy)
+	APIToken        string // bearer token for the read-only status API; empty: no API
 }
 
 // New parses the templates and returns a Server.
@@ -75,6 +77,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 		serverPublicKey: cfg.ServerPublicKey,
 		listenPort:      cfg.ListenPort,
 		secureCookies:   cfg.SecureCookies,
+		apiToken:        cfg.APIToken,
 		sessions:        auth.NewSessions(12 * time.Hour),
 		limiter:         auth.NewLoginLimiter(5, 5*time.Minute),
 		pages:           map[string]*template.Template{},
@@ -128,6 +131,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /setup", s.setup)
 	mux.HandleFunc("GET /login", s.loginForm)
 	mux.HandleFunc("POST /login", s.login)
+	// Read-only status for monitoring tools, with its own token instead of a session.
+	mux.HandleFunc("GET /api/v1/devices", s.apiDevices)
 
 	authed := http.NewServeMux()
 	authed.HandleFunc("POST /logout", s.logout)

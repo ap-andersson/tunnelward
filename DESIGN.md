@@ -191,6 +191,8 @@ repair drift. While the system doesn't match the database, the UI shows a banner
 - Client private keys: never stored. If lost, regenerate the device's keys.
 - Admin password: chosen on the `/setup` page on first visit (only the first submission can succeed; startup logs a warning
   until it's done), stored as a bcrypt hash. Changeable in Settings, which logs out all other sessions.
+- Status API token: `TW_API_TOKEN` from the environment, never stored. It only unlocks `GET /api/v1/devices`, a read-only
+  list without keys or rules; compared in constant time.
 
 ## Layout
 
