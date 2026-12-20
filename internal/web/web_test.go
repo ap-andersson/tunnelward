@@ -33,7 +33,7 @@ type testEnv struct {
 	publicIP atomic.Pointer[netip.Addr]
 }
 
-func newEnv(t *testing.T) *testEnv {
+func newEnv(t *testing.T, options ...func(*Config)) *testEnv {
 	t.Helper()
 	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
@@ -42,7 +42,7 @@ func newEnv(t *testing.T) *testEnv {
 	t.Cleanup(func() { st.Close() })
 	e := &testEnv{t: t, store: st}
 	key, _ := wgtypes.GeneratePrivateKey()
-	ui, err := New(t.Context(), Config{
+	cfg := Config{
 		Store: st,
 		Apply: func(context.Context) error {
 			e.applied.Add(1)
@@ -57,7 +57,11 @@ func newEnv(t *testing.T) *testEnv {
 		},
 		ServerPublicKey: key.PublicKey(),
 		ListenPort:      51820,
-	})
+	}
+	for _, o := range options {
+		o(&cfg)
+	}
+	ui, err := New(t.Context(), cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

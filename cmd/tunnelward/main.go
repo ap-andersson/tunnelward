@@ -32,6 +32,9 @@ type config struct {
 	// TW_COOKIE_SECURE: set when the UI is served over HTTPS (e.g. behind a
 	// reverse proxy), so the session cookie is only sent over HTTPS.
 	CookieSecure bool
+	// TW_API_TOKEN: enables the read-only status API (GET /api/v1/devices)
+	// for clients that send it as a bearer token. Empty: no API.
+	APIToken string
 }
 
 func loadConfig() (config, error) {
@@ -39,6 +42,10 @@ func loadConfig() (config, error) {
 		DataDir:   env("TW_DATA_DIR", "/data"),
 		Interface: env("TW_INTERFACE", "wg0"),
 		HTTPAddr:  env("TW_HTTP_ADDR", ":8080"),
+		APIToken:  os.Getenv("TW_API_TOKEN"),
+	}
+	if cfg.APIToken != "" && len(cfg.APIToken) < 16 {
+		return cfg, fmt.Errorf("TW_API_TOKEN: use at least 16 characters, e.g. openssl rand -hex 24")
 	}
 	secure, err := strconv.ParseBool(env("TW_COOKIE_SECURE", "false"))
 	if err != nil {
@@ -109,6 +116,7 @@ func run() error {
 		ServerPublicKey: key.PublicKey(),
 		ListenPort:      cfg.WGPort,
 		SecureCookies:   cfg.CookieSecure,
+		APIToken:        cfg.APIToken,
 	})
 	if err != nil {
 		return err

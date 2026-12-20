@@ -163,6 +163,24 @@ a few environment variables:
 | `TW_HTTP_ADDR`     | `:8080`  | Admin UI listen address inside the container                    |
 | `TW_INTERFACE`     | `wg0`    | WireGuard interface name inside the container                   |
 | `TW_COOKIE_SECURE` | `false`  | Mark the session cookie HTTPS-only (behind an HTTPS proxy)      |
+| `TW_API_TOKEN`     | (none)   | Turns on the read-only status API for this bearer token (16+ characters) |
+
+### Status API
+
+For monitoring tools: set `TW_API_TOKEN` (e.g. `openssl rand -hex 24`) and read every device's live status.
+It's read-only, needs no login, and leaves out keys and rules. Without a token the endpoint doesn't exist.
+
+```sh
+curl -H "Authorization: Bearer $TW_API_TOKEN" http://192.168.1.5:8080/api/v1/devices
+```
+
+```json
+{"devices": [{"name": "phone", "ip": "10.8.0.2", "enabled": true, "online": true,
+  "lastHandshake": "2026-12-20T16:40:12Z", "receiveBytes": 1000, "transmitBytes": 5000, "profiles": ["Internet only"]}]}
+```
+
+`online` means a handshake in the last 3 minutes. The byte counters are WireGuard's and start over when the
+container restarts.
 
 ## Backup and restore
 

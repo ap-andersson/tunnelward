@@ -24,3 +24,4 @@ services:
       - ./data:/data
     # environment:
     #   TW_COOKIE_SECURE: "true"  # if you serve the UI through an HTTPS reverse proxy
+    #   TW_API_TOKEN: "..."       # read-only status API for monitoring; see README
